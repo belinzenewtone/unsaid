@@ -1,0 +1,48 @@
+{
+  "name": "@unsaid/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo skip",
+    "test": "echo skip",
+    "clean": "rm -rf .expo .turbo node_modules/.cache *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@shopify/flash-list": "^1.7.2",
+    "@tanstack/react-query": "^5.62.7",
+    "@unsaid/api-client": "workspace:*",
+    "@unsaid/design-tokens": "workspace:*",
+    "@unsaid/types": "workspace:*",
+    "@unsaid/validation": "workspace:*",
+    "expo": "~52.0.11",
+    "expo-constants": "~17.0.3",
+    "expo-linking": "~7.0.3",
+    "expo-notifications": "~0.29.7",
+    "expo-router": "~4.0.9",
+    "expo-secure-store": "~14.0.0",
+    "expo-status-bar": "~2.0.0",
+    "lucide-react-native": "^0.469.0",
+    "nativewind": "^4.1.23",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-native": "0.76.3",
+    "react-native-gesture-handler": "~2.20.2",
+    "react-native-reanimated": "~3.16.1",
+    "react-native-safe-area-context": "4.12.0",
+    "react-native-screens": "~4.1.0",
+    "react-native-svg": "15.8.0",
+    "tailwindcss": "^3.4.17",
+    "zod": "^3.24.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "~18.3.12",
+    "typescript": "^5.7.2"
+  }
+}

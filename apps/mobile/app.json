@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Unsaid",
+    "slug": "unsaid",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "unsaid",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": true, "bundleIdentifier": "app.unsaid.mobile" },
+    "android": { "package": "app.unsaid.mobile", "edgeToEdgeEnabled": true },
+    "web": { "bundler": "metro" },
+    "plugins": ["expo-router", "expo-secure-store", "expo-notifications"],
+    "experiments": { "typedRoutes": true }
+  }
+}

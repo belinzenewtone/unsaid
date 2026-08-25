@@ -43,12 +43,16 @@ export const postContentSchema = z
   .min(1, 'Write something to share.')
   .max(2000, 'Posts are limited to 2000 characters.');
 
+export const POST_INTENTS = ['support', 'vent', 'perspective'] as const;
+export type PostIntent = (typeof POST_INTENTS)[number];
+
 export const createPostSchema = z
   .object({
     content: postContentSchema,
     emotion: z.enum(EMOTIONS),
     roomId: z.string().uuid().nullable().optional(),
     visibility: z.enum(['public', 'rooms']).default('public'),
+    intent: z.enum(POST_INTENTS).optional(),
   })
   .strict();
 

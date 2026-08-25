@@ -3,23 +3,49 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Compass, Sparkles, BookHeart, MessageCircle, LogOut, ShieldCheck } from 'lucide-react';
+import { Home, Compass, BookHeart, LogOut, ShieldCheck, Bell } from 'lucide-react';
 import { Avatar } from '@/components/ui/avatar';
 import { useAuth } from '@/lib/auth-store';
 import { useLogout } from '@/components/auth-bootstrap';
 import { cn } from '@/lib/utils';
+import { useQuery } from '@tanstack/react-query';
+import { getClient } from '@/lib/api';
 
 const nav = [
   { href: '/home', label: 'Home', icon: Home },
   { href: '/explore', label: 'Explore', icon: Compass },
-  { href: '/match', label: 'Match', icon: Sparkles },
   { href: '/journal', label: 'Journal', icon: BookHeart },
-  { href: '/messages', label: 'Messages', icon: MessageCircle },
 ];
+
+/** Polls unread notification count every 60 s while the tab is visible. */
+function useUnreadCount() {
+  const account = useAuth((s) => s.account);
+  const { data } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => getClient().listNotifications(),
+    enabled: !!account,
+    refetchInterval: 60_000,
+    select: (list) => list.filter((n) => !n.read).length,
+  });
+  return data ?? 0;
+}
+
+function NotifBadge({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span
+      aria-label={`${count} unread notification${count === 1 ? '' : 's'}`}
+      className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-0.5 text-[10px] font-bold leading-none text-white"
+    >
+      {count > 9 ? '9+' : count}
+    </span>
+  );
+}
 
 export function TopBar() {
   const pathname = usePathname();
   const identity = useAuth((s) => s.identity);
+  const unread = useUnreadCount();
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
       <div className="container flex h-16 items-center gap-4">
@@ -55,7 +81,12 @@ export function TopBar() {
           >
             Share
           </Link>
-          <Avatar name={identity?.displayName ?? 'Friend'} seed={identity?.avatarSeed} />
+          {/* Notification bell — desktop only */}
+          <Link href="/notifications" className="relative hidden rounded-xl p-2 text-text-muted hover:bg-surface-muted hover:text-text md:inline-flex" aria-label="Notifications">
+            <Bell className="h-4 w-4" />
+            <NotifBadge count={unread} />
+          </Link>
+          <AccountMenu />
         </div>
       </div>
     </header>
@@ -64,22 +95,25 @@ export function TopBar() {
 
 export function BottomNav() {
   const pathname = usePathname();
+  const unread = useUnreadCount();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 backdrop-blur-md md:hidden">
       <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
         {nav.map((n) => {
           const Icon = n.icon;
           const active = pathname?.startsWith(n.href);
+          const badge = false; // no per-item badges in current nav
           return (
             <Link
               key={n.href}
               href={n.href}
               className={cn(
-                'inline-flex flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-[11px]',
+                'relative inline-flex flex-col items-center gap-0.5 rounded-xl px-3 py-1.5 text-[11px]',
                 active ? 'text-text' : 'text-text-muted',
               )}
             >
               <Icon className="h-5 w-5" />
+              {badge && <NotifBadge count={unread} />}
               {n.label}
             </Link>
           );
@@ -106,7 +140,11 @@ export function AccountMenu() {
   const logout = useLogout();
   return (
     <div className="flex items-center gap-2">
-      <Link href="/settings" className="text-sm text-text-muted hover:text-text">
+      <Avatar name={identity?.displayName ?? 'Friend'} seed={identity?.avatarSeed} />
+      <Link
+        href="/settings"
+        className="hidden text-sm text-text-muted hover:text-text md:inline"
+      >
         Settings
       </Link>
       <button
@@ -115,7 +153,7 @@ export function AccountMenu() {
         aria-label="Sign out"
       >
         <LogOut className="h-3.5 w-3.5" />
-        Sign out
+        <span className="hidden sm:inline">Sign out</span>
       </button>
     </div>
   );
@@ -125,8 +163,16 @@ export function SafetyRibbon() {
   return (
     <div className="border-b border-border bg-surface-muted/60">
       <div className="container flex h-9 items-center gap-2 text-[12px] text-text-muted">
-        <ShieldCheck className="h-3.5 w-3.5" />
-        Your real identity is never shown. Posts are reviewed for safety.
+        <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+        <span>All conversations are public replies — there are no private messages.</span>
+        <a
+          href="https://www.befrienders.org"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-auto shrink-0 underline hover:text-text"
+        >
+          Crisis support →
+        </a>
       </div>
     </div>
   );

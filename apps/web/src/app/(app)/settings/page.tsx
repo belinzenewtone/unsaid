@@ -2,19 +2,21 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getClient } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-store';
 import { useToast } from '@/components/ui/toast';
 import { useLogout } from '@/components/auth-bootstrap';
 import { Avatar } from '@/components/ui/avatar';
+import { Skeleton } from '@/components/ui/loading';
 
 export default function SettingsPage() {
   const identity = useAuth((s) => s.identity);
   const router = useRouter();
   const { push } = useToast();
   const logout = useLogout();
+  const qc = useQueryClient();
   const [confirming, setConfirming] = React.useState(false);
 
   const deleteMut = useMutation({
@@ -23,6 +25,20 @@ export default function SettingsPage() {
       push({ title: 'Account deleted', description: 'Your private data has been removed.' });
       logout();
     },
+  });
+
+  const blocks = useQuery({
+    queryKey: ['blocks'],
+    queryFn: () => getClient().listBlocks(),
+  });
+
+  const unblock = useMutation({
+    mutationFn: (identityId: string) => getClient().unblock(identityId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['blocks'] });
+      push({ title: 'Unblocked', description: 'You may see their posts again.' });
+    },
+    onError: () => push({ title: 'Could not unblock', description: 'Please try again.' }),
   });
 
   return (
@@ -60,6 +76,40 @@ export default function SettingsPage() {
         <p className="mt-4 text-[12px] text-text-subtle">
           Read the full <a className="underline" href="/privacy">privacy policy</a>.
         </p>
+      </section>
+
+      {/* ── Blocked people ───────────────────────────────────────────────── */}
+      <section className="rounded-2xl border border-border bg-surface p-5">
+        <h2 className="text-[15px] font-semibold text-text">Blocked people</h2>
+        <p className="mt-1 text-[13px] text-text-muted">People you have blocked will not appear in your feed.</p>
+        <div className="mt-4">
+          {blocks.isLoading ? (
+            <Skeleton className="h-10 w-full" />
+          ) : blocks.isError ? (
+            <p className="text-[13px] text-danger">Could not load blocked list.</p>
+          ) : !blocks.data?.length ? (
+            <p className="text-[13px] text-text-subtle">You have not blocked anyone.</p>
+          ) : (
+            <ul className="space-y-2">
+              {blocks.data.map((blocked) => (
+                <li key={blocked.id} className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Avatar name={blocked.displayName} seed={blocked.avatarSeed} className="h-8 w-8" />
+                    <span className="text-[14px] text-text">{blocked.displayName}</span>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => unblock.mutate(blocked.id)}
+                    disabled={unblock.isPending}
+                  >
+                    Unblock
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       <section className="rounded-2xl border border-border bg-surface p-5">

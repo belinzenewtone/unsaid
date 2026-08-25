@@ -367,18 +367,53 @@ async def _set_participant_left(db: AsyncSession, conversation_id: UUID, account
 async def ws_conversation(
     websocket: WebSocket,
     conversation_id: UUID,
-    token: str,
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> None:
-    """Authenticated WebSocket: token is supplied as a query parameter for browsers."""
+    """Authenticated WebSocket: token is sent as the first JSON frame after connection.
+
+    The token MUST NOT be passed as a URL query parameter — that would expose it
+    in proxy logs, browser history, and server-side access logs.  Instead, the
+    client connects without credentials and immediately sends:
+        {"type": "auth", "token": "<access-jwt>"}
+    The server reads this frame (with a 10-second deadline), verifies the JWT,
+    confirms the caller is a participant of the conversation, and only then
+    begins forwarding events.  Any failure closes the socket with an application
+    error code before any data is exchanged.
+    """
+    # Accept the upgrade so we can receive the auth frame.
+    await websocket.accept()
+
+    # ── 1. Read auth frame ────────────────────────────────────────────────
+    try:
+        frame = await asyncio.wait_for(websocket.receive_json(), timeout=10.0)
+    except (asyncio.TimeoutError, Exception):
+        await websocket.close(code=4401)
+        return
+
+    if not isinstance(frame, dict) or frame.get('type') != 'auth' or not frame.get('token'):
+        await websocket.close(code=4401)
+        return
+
+    # ── 2. Verify JWT ─────────────────────────────────────────────────────
     try:
         from app.security import decode_token
-        payload = decode_token(token, expected_type='access')
+        payload = decode_token(str(frame['token']), expected_type='access')
     except ValueError:
         await websocket.close(code=4401)
         return
     account_id = UUID(payload['sub'])
 
-    await websocket.accept()
+    # ── 3. Authorization: confirm participant membership ──────────────────
+    part = (
+        await db.execute(
+            select(ConversationParticipant)
+            .where(ConversationParticipant.conversation_id == conversation_id)
+            .where(ConversationParticipant.account_id == account_id)
+        )
+    ).scalar_one_or_none()
+    if part is None:
+        await websocket.close(code=4403)
+        return
     queue = await manager.connect(conversation_channel(conversation_id))
     try:
         while True:

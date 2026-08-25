@@ -93,6 +93,7 @@ class CreatePostRequest(BaseModel):
     emotion: str
     roomId: UUID | None = None
     visibility: Literal['public', 'rooms'] = 'public'
+    intent: Literal['support', 'vent', 'perspective'] | None = None
 
 
 class UpdatePostRequest(BaseModel):

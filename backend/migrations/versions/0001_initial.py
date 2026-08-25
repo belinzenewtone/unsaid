@@ -255,12 +255,23 @@ def upgrade() -> None:
         sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()')),
     )
 
+    op.create_table(
+        'ws_connections',
+        sa.Column('id', postgresql.UUID(as_uuid=True), primary_key=True),
+        sa.Column('account_id', postgresql.UUID(as_uuid=True), sa.ForeignKey('accounts.id', ondelete='CASCADE'), nullable=False),
+        sa.Column('conversation_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('channel', sa.String(40), nullable=False),
+        sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()')),
+    )
+    op.create_index('ix_ws_connections_account_id', 'ws_connections', ['account_id'])
+    op.create_index('ix_ws_connections_conversation_id', 'ws_connections', ['conversation_id'])
+
 
 def downgrade() -> None:
     for table in [
-        'moderation_actions', 'analytics_events', 'notifications', 'journal_entries',
-        'blocks', 'reports', 'matching_requests', 'messages', 'conversation_participants',
-        'conversations', 'reactions', 'replies', 'posts', 'rooms', 'magic_links',
-        'sessions', 'anonymous_identities', 'accounts',
+        'ws_connections', 'moderation_actions', 'analytics_events', 'notifications',
+        'journal_entries', 'blocks', 'reports', 'matching_requests', 'messages',
+        'conversation_participants', 'conversations', 'reactions', 'replies', 'posts',
+        'rooms', 'magic_links', 'sessions', 'anonymous_identities', 'accounts',
     ]:
         op.drop_table(table)

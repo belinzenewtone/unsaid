@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getClient } from '@/lib/api';
 import { useState } from 'react';
-import { useToast } from './toast';
+import { useToast } from '../toast';
 
 export default function AdminReportsPage() {
   const [status, setStatus] = useState<'open' | 'reviewing' | 'resolved' | 'dismissed' | 'all'>('open');

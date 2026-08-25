@@ -26,6 +26,7 @@ from app.models import (
     Message,
     AnonymousIdentity,
 )
+from app.notifications import notify_match
 from app.redis_client import get_redis
 from app.realtime import manager, match_channel
 
@@ -97,12 +98,14 @@ async def try_match(db: AsyncSession, request: MatchingRequest) -> Conversation 
     await db.commit()
     await db.refresh(conv)
 
-    # Notify both clients.
+    # Notify both clients via WebSocket channel and in-app notification.
     for aid in (request.account_id, partner_account_id):
         await manager.publish(
             match_channel(aid),
             {'type': 'matched', 'conversationId': str(conv.id)},
         )
+        await notify_match(db, account_id=aid, conversation_id=conv.id)
+    await db.commit()
     return conv
 
 

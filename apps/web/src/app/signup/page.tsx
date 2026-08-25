@@ -24,7 +24,9 @@ export default function SignupPage() {
     formState: { errors, isSubmitting },
   } = useForm<SignupInput>({
     resolver: zodResolver(signupSchema),
-    defaultValues: { acceptTerms: true as unknown as true },
+    // acceptTerms must NOT be pre-checked — pre-checked consent is not valid
+    // under GDPR Art. 7. Default to undefined so the user must actively opt in.
+    defaultValues: {},
   });
 
   async function onSubmit(values: SignupInput) {

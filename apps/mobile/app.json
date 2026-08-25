@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "scheme": "unsaid",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": { "supportsTablet": true, "bundleIdentifier": "app.unsaid.mobile" },
     "android": { "package": "app.unsaid.mobile", "edgeToEdgeEnabled": true },
     "web": { "bundler": "metro" },

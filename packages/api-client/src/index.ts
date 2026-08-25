@@ -62,7 +62,8 @@ export class ApiClient {
     this.getAccessToken = opts.getAccessToken;
     this.getRefreshToken = opts.getRefreshToken;
     this.onUnauthorized = opts.onUnauthorized;
-    this.fetchImpl = opts.fetchImpl ?? fetch;
+    // Bind fetch to window to avoid "Illegal invocation" in some browsers.
+    this.fetchImpl = opts.fetchImpl ?? ((...args) => fetch(...args));
   }
 
   private async request<T>(
@@ -70,6 +71,7 @@ export class ApiClient {
     path: string,
     body?: unknown,
     init?: RequestInit,
+    _isRetry = false,
   ): Promise<T> {
     const headers: Record<string, string> = {
       Accept: 'application/json',
@@ -94,10 +96,16 @@ export class ApiClient {
     const payload: unknown = isJson ? await res.json() : await res.text();
 
     if (!res.ok) {
-      if (res.status === 401 && this.onUnauthorized) {
+      if (res.status === 401 && !_isRetry && this.onUnauthorized) {
+        // Run the refresh/re-auth callback (it should persist new tokens).
         await this.onUnauthorized();
+        // Retry the original request once — the callback will have updated
+        // the access token so getAccessToken() now returns the fresh value.
+        return this.request<T>(method, path, body, init, true);
       }
-      const errBody = (isJson ? (payload as ApiError) : { code: 'unknown', message: String(payload) });
+      const errBody = isJson
+        ? (payload as ApiError)
+        : { code: 'unknown', message: String(payload) };
       throw new ApiClientError(res.status, errBody);
     }
 

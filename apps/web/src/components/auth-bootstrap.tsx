@@ -4,6 +4,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { getClient, clearTokens, persistTokens } from '@/lib/api';
 import { useAuth } from '@/lib/auth-store';
+import type { PublicAccount, AnonymousIdentity } from '@unsaid/types/api';
 
 export function AuthBootstrap({ children }: { children: React.ReactNode }) {
   const router = useRouter();

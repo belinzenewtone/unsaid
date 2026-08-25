@@ -6,18 +6,18 @@ import orjson
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, ORJSONResponse
-from sqlalchemy import select
 
 from app.config import get_settings
 from app.db import Base, SessionLocal, engine
 from app.logging_config import configure_logging, get_logger
 from app.redis_client import close_redis
-from app.routers import admin, auth, billing, community, journal, matching, misc, safety
 from app.seed import seed_rooms
+from app.routers import admin, auth, billing, community, journal, misc, safety
+# matching router intentionally disabled — private 1-to-1 chat removed for
+# safety reasons (solicitation risk).  The router module is kept for reference.
 
 configure_logging()
 log = get_logger(__name__)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -76,7 +76,7 @@ async def health() -> dict:
 app.include_router(auth.router)
 app.include_router(community.router)
 app.include_router(safety.router)
-app.include_router(matching.router)
+# matching.router not included — private chat disabled for safety
 app.include_router(journal.router)
 app.include_router(misc.router)
 app.include_router(admin.router)

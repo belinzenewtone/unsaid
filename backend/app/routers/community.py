@@ -12,12 +12,14 @@ from app.db import get_db
 from app.models import (
     Account,
     AnonymousIdentity,
+    Block,
     Post,
     Reaction,
     Reply,
     Room,
 )
 from app.moderation import moderate_content
+from app.notifications import notify_reply
 from app.rate_limit import check_rate_limit
 from app.realtime import manager
 from app.schemas import (
@@ -91,6 +93,20 @@ async def list_posts(
 ) -> dict:
     # Cursor: base64("<created_at_iso>|<id>")
     stmt = select(Post).where(Post.deleted_at.is_(None)).where(Post.moderation_status == 'safe')
+
+    # Filter posts from accounts the viewer has blocked.
+    blocked_account_ids = (
+        await db.execute(select(Block.blocked_account_id).where(Block.account_id == account.id))
+    ).scalars().all()
+    if blocked_account_ids:
+        blocked_identity_ids = (
+            await db.execute(
+                select(AnonymousIdentity.id).where(AnonymousIdentity.account_id.in_(blocked_account_ids))
+            )
+        ).scalars().all()
+        if blocked_identity_ids:
+            stmt = stmt.where(Post.identity_id.not_in(blocked_identity_ids))
+
     if roomId:
         stmt = stmt.where(Post.room_id == roomId)
     if emotion:
@@ -232,20 +248,32 @@ async def create_post(
     if mod.action == 'remove':
         raise HTTPException(status_code=400, detail='This content cannot be posted.')
 
+    # warn_pii: content likely contains personal information — hold for review.
+    # warn_crisis: publish immediately but flag so clients can show safety resources.
+    # hold: explicit review queue.
+    if mod.action in ('hold', 'warn_pii'):
+        moderation_status = 'pending'
+    else:
+        moderation_status = 'safe'
+
     post = Post(
         identity_id=identity.id,
         content=body.content,
         emotion=body.emotion,
         room_id=body.roomId,
         visibility=body.visibility,
-        moderation_status='pending' if mod.action == 'hold' else 'safe',
+        moderation_status=moderation_status,
         risk_score=mod.risk_score,
     )
     db.add(post)
     await db.commit()
     await db.refresh(post)
 
-    return _serialize_post(post, identity, {}, 0, [])
+    out = _serialize_post(post, identity, {}, 0, [])
+    # Surface crisis language metadata so the client can display a safety banner.
+    if mod.has_crisis_language:
+        return out.model_dump(by_alias=True) | {'safetyNote': 'crisis_language_detected'}
+    return out
 
 
 @router.patch('/v1/posts/{post_id}', response_model=PostOut)
@@ -362,10 +390,18 @@ async def create_reply(
         post_id=post_id,
         identity_id=identity.id,
         content=body.content,
-        moderation_status='pending' if mod.action == 'hold' else 'safe',
+        moderation_status='pending' if mod.action in ('hold', 'warn_pii') else 'safe',
         risk_score=mod.risk_score,
     )
     db.add(reply)
+
+    # Notify the post author — privacy-safe wording, skip self-replies.
+    post_identity = (
+        await db.execute(select(AnonymousIdentity).where(AnonymousIdentity.id == post.identity_id))
+    ).scalar_one_or_none()
+    if post_identity is not None and post_identity.account_id != account.id:
+        await notify_reply(db, post_author_account_id=post_identity.account_id, post_id=post_id)
+
     await db.commit()
     await db.refresh(reply)
     return ReplyOut(

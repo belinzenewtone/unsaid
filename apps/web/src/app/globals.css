@@ -37,6 +37,50 @@
     --numb: #9c9a8e;
   }
 
+  /* ── Dark mode token overrides ───────────────────────────────────────── */
+  /* System dark preference (no explicit data-theme stamp) */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --background: #1a1714;
+      --surface: #24211e;
+      --surface-muted: #2e2b27;
+      --surface-sunken: #131210;
+      --border: #3a3530;
+      --border-strong: #4d4842;
+      --text: #f0ece4;
+      --text-muted: #a09890;
+      --text-subtle: #6e6860;
+      --text-inverse: #1a1714;
+      --brand: #8a9ea6;
+      --brand-soft: #6e8a94;
+      --brand-ink: #f0ece4;
+      --success: #7aaa84;
+      --warning: #d4a660;
+      --danger: #c87a75;
+      --info: #8a9eb0;
+    }
+  }
+  /* Explicit dark toggle */
+  :root[data-theme='dark'] {
+    --background: #1a1714;
+    --surface: #24211e;
+    --surface-muted: #2e2b27;
+    --surface-sunken: #131210;
+    --border: #3a3530;
+    --border-strong: #4d4842;
+    --text: #f0ece4;
+    --text-muted: #a09890;
+    --text-subtle: #6e6860;
+    --text-inverse: #1a1714;
+    --brand: #8a9ea6;
+    --brand-soft: #6e8a94;
+    --brand-ink: #f0ece4;
+    --success: #7aaa84;
+    --warning: #d4a660;
+    --danger: #c87a75;
+    --info: #8a9eb0;
+  }
+
   * {
     border-color: var(--border);
   }

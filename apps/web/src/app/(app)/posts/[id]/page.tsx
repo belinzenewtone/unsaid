@@ -99,7 +99,7 @@ export default function PostDetailPage() {
         />
         {errors.content && <p className="mt-1 text-[12px] text-danger">{errors.content.message}</p>}
         <div className="mt-3 flex items-center justify-between">
-          <p className="text-[12px] text-text-subtle">Your reply is anonymous.</p>
+          <p className="text-[12px] text-text-subtle">Your reply is anonymous and visible to the community.</p>
           <Button type="submit" disabled={isSubmitting || replyMut.isPending}>
             {replyMut.isPending ? 'Sending…' : 'Send reply'}
           </Button>

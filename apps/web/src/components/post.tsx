@@ -50,6 +50,15 @@ export function PostCard({ post, onOpen }: { post: PostDto; onOpen?: () => void 
     onSuccess: () => push({ title: 'Report received', description: 'Thank you. A moderator will review it.' }),
   });
 
+  const blockMut = useMutation({
+    mutationFn: () => getClient().block({ identityId: post.identity.id }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['posts'] });
+      push({ title: 'Blocked', description: 'You will not see posts from this person again.' });
+    },
+    onError: () => push({ title: 'Could not block', description: 'Please try again.' }),
+  });
+
   return (
     <article
       className="rounded-[20px] border border-border bg-surface p-5 shadow-xs transition-shadow hover:shadow-sm"
@@ -105,7 +114,8 @@ export function PostCard({ post, onOpen }: { post: PostDto; onOpen?: () => void 
                   <Flag className="h-4 w-4" /> Report
                 </DropdownMenu.DropdownMenuItem>
                 <DropdownMenu.DropdownMenuItem
-                  onSelect={() => getClient().block({ identityId: post.identity.id })}
+                  onSelect={() => blockMut.mutate()}
+                  disabled={blockMut.isPending}
                 >
                   Block this person
                 </DropdownMenu.DropdownMenuItem>
@@ -123,7 +133,7 @@ export function PostCard({ post, onOpen }: { post: PostDto; onOpen?: () => void 
         <div className="mt-3 rounded-xl border border-border bg-surface-muted p-3 text-[13px] text-text-muted">
           <p className="mb-2 text-text">Why are you reporting this?</p>
           <div className="flex flex-wrap gap-1.5">
-            {(['spam', 'harassment', 'hate', 'self_harm', 'doxxing', 'other'] as const).map((r) => (
+            {(['spam', 'harassment', 'hate', 'self_harm', 'sexual_content', 'doxxing', 'threats', 'other'] as const).map((r) => (
               <button
                 key={r}
                 onClick={() => {

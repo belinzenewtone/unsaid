@@ -1,6 +1,5 @@
-import type { NextConfig } from 'next';
-
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@unsaid/api-client', '@unsaid/types', '@unsaid/validation', '@unsaid/design-tokens'],
   experimental: {

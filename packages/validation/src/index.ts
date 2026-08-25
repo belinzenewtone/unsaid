@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { EMOTIONS } from '@unsaid/types/emotions';
-import { REACTION_TYPES } from '@unsaid/types/reactions';
+import { EMOTIONS, REACTION_TYPES } from '@unsaid/types';
 
 export const emailSchema = z
   .string()
